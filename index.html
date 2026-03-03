@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>工时平衡官-精致增强版</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="android-chrome-192x192.png">
+    
+    <style>
+        :root {
+            --primary: #2563eb; --primary-light: #eff6ff; --bg: #f8fafc;
+            --card: #ffffff; --text: #1e293b; --text-light: #64748b;
+            --success: #10b981; --warning: #f43f5e; --border: #e2e8f0;
+        }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 400px; background: var(--card); padding: 16px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
+        
+        .header { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px; }
+        h2 { font-size: 1.2rem; margin: 0; background: linear-gradient(135deg, var(--primary), #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+        .rule-icon { cursor: pointer; color: var(--text-light); font-size: 0.8rem; border: 1.5px solid var(--text-light); border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .section { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border); }
+        .control-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+        .label-text { font-size: 0.85rem; font-weight: 600; color: var(--text-light); min-width: 65px; }
+        
+        .punch-btn { flex: 1; border: none; padding: 10px 0; border-radius: 8px; color: white; font-weight: 600; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .btn-in { background: var(--primary); }
+        .btn-out { background: #334155; }
+        
+        .stepper { display: flex; align-items: center; background: #f1f5f9; border-radius: 8px; width: 120px; height: 36px; }
+        .stepper button { border: none; background: transparent; width: 35px; height: 100%; font-size: 1.2rem; color: var(--primary); font-weight: bold; }
+        .stepper input { border: none; width: 50px; text-align: center; font-size: 0.9rem; font-weight: 700; outline: none; background: transparent; }
+
+        .suggestion-card { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: none; color: var(--primary); }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+        .val { font-weight: 800; font-size: 0.9rem; }
+
+        .log-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+        .log-table th { text-align: left; padding: 8px 4px; color: var(--text-light); border-bottom: 2px solid var(--border); }
+        .log-table td { padding: 8px 4px; border-bottom: 1px solid #f8fafc; }
+
+        .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .data-btn { background: white; border: 1px solid var(--border); color: var(--text-light); padding: 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+        .clear-container { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+        #clearBtn { background: none; border: none; color: #cbd5e1; font-size: 0.65rem; cursor: pointer; text-decoration: underline; padding: 4px; }
+        #clearBtn:disabled { color: #e2e8f0; cursor: not-allowed; text-decoration: none; }
+        .info-icon { cursor: pointer; color: #cbd5e1; font-size: 0.65rem; border: 1px solid #cbd5e1; border-radius: 50%; width: 13px; height: 13px; display: flex; align-items: center; justify-content: center; }
+
+        .info-box { display: none; font-size: 0.75rem; padding: 10px; border-radius: 8px; margin-bottom: 12px; animation: fadeIn 0.3s ease; }
+        .rule-style { color: #92400e; background: #fffbeb; border: 1px solid #fef3c7; }
+        .storage-style { color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>⏰ 工时平衡官</h2>
+        <div class="rule-icon" onclick="toggleElement('ruleBox')">?</div>
+    </div>
+
+    <div id="ruleBox" class="info-box rule-style">
+        <b>💡 计算规则说明：</b><br>
+        • 建议下班 = 上班 + 8.5h - 请假时长<br>
+        • 跨越 12:00-12:30 自动扣除 0.5h 午休<br>
+        • 实际工时 = (在岗时长 - 午休) + 请假时长
+    </div>
+
+    <div id="storageInfo" class="info-box storage-style">
+        <b>💾 数据存储提示：</b><br>
+        • <b>存储位置</b>：数据仅保存在您当前浏览器的本地缓存（LocalStorage）中。<br>
+        • <b>丢失风险</b>：手动清理浏览器历史记录、更换浏览器或重装系统会导致数据丢失。<br>
+        • <b>备份建议</b>：请养成每周点击“导出备份”的习惯，确保数据安全。
+    </div>
+    
+    <div class="section">
+        <div class="control-row">
+            <button class="punch-btn btn-in" onclick="punch('in')">上班打卡</button>
+            <div class="stepper">
+                <button onclick="stepTime('in', -1)">-</button>
+                <input type="text" id="manualIn" onchange="validateTimeInput('in')" inputmode="numeric">
+                <button onclick="stepTime('in', 1)">+</button>
+            </div>
+        </div>
+        <div class="control-row">
+            <button class="punch-btn btn-out" onclick="punch('out')">下班打卡</button>
+            <div class="stepper">
+                <button onclick="stepTime('out', -1)">-</button>
+                <input type="text" id="manualOut" onchange="validateTimeInput('out')" inputmode="numeric">
+                <button onclick="stepTime('out', 1)">+</button>
+            </div>
+        </div>
+        <div class="control-row" style="margin-bottom: 0;">
+            <span class="label-text">请假时长:</span>
+            <div class="stepper">
+                <button onclick="stepLeave(-0.5)">-</button>
+                <input type="text" id="leaveHours" onchange="updateLeave()" inputmode="decimal">
+                <button onclick="stepLeave(0.5)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section suggestion-card">
+        <div id="suggestion" style="font-size:0.95rem; font-weight:700;">请先打卡...</div>
+        <div class="stats-grid">
+            <div class="stat-item">今日实际: <span id="todayActual" class="val">--</span></div>
+            <div class="stat-item">今日盈亏: <span id="todayDiff" class="val">--</span></div>
+        </div>
+    </div>
+
+    <div class="section" style="background: #f0fdf4; border-color: #dcfce7; color: #166534;">
+        <div class="stats-grid" style="margin-top: 0; font-weight: 600;">
+            <div class="stat-item">本周累计: <span id="weekActual" class="val" style="color:#166534">--</span></div>
+            <div class="stat-item">本周盈亏: <span id="weekDiff" class="val" style="color:#166534">--</span></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:0.85rem;">📅 本周记录</h3>
+            <button class="toggle-btn" id="toggleBtn" onclick="toggleElement('oldHistory')" style="background:none; border:none; color:var(--primary); font-size:0.75rem; cursor:pointer;">更早记录</button>
+        </div>
+        <table class="log-table">
+            <thead><tr><th>日期</th><th>上</th><th>下</th><th>工时</th><th>假</th></tr></thead>
+            <tbody id="weekLogBody"></tbody>
+        </table>
+        <div id="oldHistory" style="display:none; margin-top:10px; border-top:1px dashed var(--border);">
+            <table class="log-table"><tbody id="oldLogBody"></tbody></table>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <button class="data-btn" onclick="exportData()">📤 导出备份</button>
+        <button class="data-btn" onclick="document.getElementById('fileInput').click()">📥 导入还原</button>
+        <input type="file" id="fileInput" style="display:none" onchange="importData(this)">
+    </div>
+
+    <div class="clear-container">
+        <button id="clearBtn" onclick="clearData()">清空浏览器本地缓存</button>
+        <div class="info-icon" onclick="toggleElement('storageInfo')">?</div>
+    </div>
+</div>
+
+<script>
+    const DAILY_GOAL_STAY = 8.5; const DAILY_GOAL_WORK = 8.0; const STORAGE_KEY = 'work_logs_v2';
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+    function getTodayStr() { return new Date().toISOString().split('T')[0]; }
+    function getMonday(d) { d = new Date(d); let day = d.getDay(); let diff = d.getDate() - day + (day == 0 ? -6 : 1); return new Date(d.setDate(diff)).toISOString().split('T')[0]; }
+
+    function punch(type) {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        const today = getTodayStr();
+        if(!data[today]) data[today] = { in: null, out: null, leave: 0 };
+        data[today][type] = timeStr;
+        saveAndRefresh();
+    }
+
+    function stepTime(type, delta) {
+        const today = getTodayStr();
+        if(!data[today]) data[today] = { in: "09:00", out: "18:30", leave: 0 };
+        let curr = data[today][type] || (type === 'in' ? "09:00" : "18:30");
+        let [h, m] = curr.split(':').map(Number);
+        let d = new Date(2026, 0, 1, h, m + delta);
+        data[today][type] = d.getHours().toString().padStart(2, '0') + ":" + d.getMinutes().toString().padStart(2, '0');
+        saveAndRefresh();
+    }
+
+    function stepLeave(delta) {
+        const today = getTodayStr();
+        if(!data[today]) data[today] = { in: null, out: null, leave: 0 };
+        let curr = parseFloat(data[today].leave) || 0;
+        data[today].leave = Math.max(0, curr + delta);
+        saveAndRefresh();
+    }
+
+    function validateTimeInput(type) {
+        const today = getTodayStr();
+        const input = document.getElementById(type === 'in' ? 'manualIn' : 'manualOut');
+        let val = input.value.trim().replace('：', ':');
+        if(/^\d{4}$/.test(val)) val = val.slice(0,2) + ":" + val.slice(2);
+        if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(val)) {
+            if(!data[today]) data[today] = { in: null, out: null, leave: 0 };
+            data[today][type] = val;
+            saveAndRefresh();
+        } else { render(); }
+    }
+
+    function updateLeave() {
+        const today = getTodayStr();
+        const val = parseFloat(document.getElementById('leaveHours').value) || 0;
+        if(!data[today]) data[today] = { in: null, out: null, leave: 0 };
+        data[today].leave = Math.max(0, val);
+        saveAndRefresh();
+    }
+
+    function calculateActualWork(inT, outT, leave) {
+        if(!inT || !outT) return 0;
+        let d1 = new Date(`2026-01-01 ${inT}`), d2 = new Date(`2026-01-01 ${outT}`);
+        let diff = (d2 - d1) / 36e5;
+        if(inT <= "12:00" && outT >= "12:30") diff -= 0.5;
+        return Math.max(0, diff) + (parseFloat(leave) || 0);
+    }
+
+    function toggleElement(id) {
+        const el = document.getElementById(id);
+        const isHidden = el.style.display === 'none' || el.style.display === '';
+        if(isHidden) {
+            if(id === 'ruleBox') document.getElementById('storageInfo').style.display = 'none';
+            if(id === 'storageInfo') document.getElementById('ruleBox').style.display = 'none';
+        }
+        el.style.display = isHidden ? 'block' : 'none';
+        if(id === 'oldHistory') document.getElementById('toggleBtn').innerText = isHidden ? '收起记录' : '更早记录';
+    }
+
+    function saveAndRefresh() { 
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); 
+        if (Object.keys(data).length > 0) {
+            const btn = document.getElementById('clearBtn');
+            btn.disabled = false;
+            btn.innerText = "清空浏览器本地缓存";
+        }
+        render(); 
+    }
+
+    function render() {
+        const today = getTodayStr(); const monday = getMonday(new Date());
+        const td = data[today] || { in: null, out: null, leave: 0 };
+        document.getElementById('manualIn').value = td.in || '';
+        document.getElementById('manualOut').value = td.out || '';
+        document.getElementById('leaveHours').value = td.leave || 0;
+
+        if(td.in) {
+            let [h, m] = td.in.split(':').map(Number);
+            let sug = new Date(2026, 0, 1, h, m + (DAILY_GOAL_STAY - (td.leave || 0)) * 60);
+            document.getElementById('suggestion').innerHTML = `💡 建议下班: <span style="font-size:1.1rem">${sug.getHours().toString().padStart(2, '0')}:${sug.getMinutes().toString().padStart(2, '0')}</span>`;
+        } else { document.getElementById('suggestion').innerText = "☀️ 早安，请记得打卡哦"; }
+
+        let act = calculateActualWork(td.in, td.out, td.leave);
+        let diff = act - DAILY_GOAL_WORK;
+        document.getElementById('todayActual').innerText = `${act.toFixed(1)}h`;
+        document.getElementById('todayDiff').innerHTML = `<span style="color:${diff>=0?'var(--success)':'var(--warning)'}">${diff>=0?'+':''}${diff.toFixed(1)}h</span>`;
+
+        let total = 0, count = 0;
+        const weekBody = document.getElementById('weekLogBody'); const oldBody = document.getElementById('oldLogBody');
+        weekBody.innerHTML = ''; oldBody.innerHTML = '';
+
+        Object.keys(data).sort().reverse().forEach(k => {
+            let d = data[k]; let a = calculateActualWork(d.in, d.out, d.leave);
+            if(d.in && d.out) { total += a; count++; }
+            let row = `<tr><td>${k.slice(5)}</td><td>${d.in||'-'}</td><td>${d.out||'-'}</td><td><b>${a.toFixed(1)}</b></td><td>${d.leave>0?d.leave:''}</td></tr>`;
+            if(k >= monday) weekBody.innerHTML += row; else oldBody.innerHTML += row;
+        });
+
+        let wDiff = total - (count * DAILY_GOAL_WORK);
+        document.getElementById('weekActual').innerText = `${total.toFixed(1)}h`;
+        document.getElementById('weekDiff').innerHTML = `<span style="color:${wDiff>=0?'var(--success)':'var(--warning)'}">${wDiff>=0?'+':''}${wDiff.toFixed(1)}h</span>`;
+        document.getElementById('toggleBtn').style.display = oldBody.innerHTML === '' ? 'none' : 'block';
+        
+        if (Object.keys(data).length === 0) {
+            const btn = document.getElementById('clearBtn');
+            btn.disabled = true;
+            btn.innerText = "暂无数据可清空";
+        }
+    }
+
+    function exportData() {
+        let a = document.createElement('a'); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data));
+        a.download = `work_logs_${new Date().getTime()}.json`; a.click();
+    }
+
+    function importData(input) {
+        let reader = new FileReader();
+        reader.onload = e => { try { data = JSON.parse(e.target.result); saveAndRefresh(); alert('导入成功'); } catch(err) { alert('文件错误'); } };
+        reader.readAsText(input.files[0]);
+    }
+
+    function clearData() { 
+        if(confirm('⚠️ 警告：清空后所有历史记录将永久消失！\n请确保您已经导出了备份文件。\n\n确定要清空吗？')) { 
+            localStorage.clear(); 
+            data={}; 
+            const btn = document.getElementById('clearBtn');
+            btn.disabled = true;
+            btn.innerText = "数据已彻底清空";
+            render(); 
+        } 
+    }
+    render();
+</script>
+</body>
+</html>
